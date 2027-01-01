@@ -101,25 +101,8 @@ export class PaymentService implements IPaymentService {
         `Refund is already being processed. Try again after ${expireTime}.`,
       );
     }
-    // if (!currentStatus) {
-    //   throw new ApiError(
-    //     STATUS_CODES.NOT_FOUND,
-    //     MESSAGES.SUPERADMIN.ERROR.CURR_STAT_NOT_NULL,
-    //   );
-    // }
-    // if (
-    //   (currentStatus === "Pending" &&
-    //     !["Processing", "Rejected"].includes(refundStatus)) ||
-    //   (currentStatus === "Processing" && refundStatus !== "Refunded") ||
-    //   ["Refunded", "Rejected"].includes(currentStatus)
-    // ) {
-    //   throw new ApiError(
-    //     STATUS_CODES.NOT_FOUND,
-    //     MESSAGES.SUPERADMIN.ERROR.INVALID_STAT_TRANSITION,
-    //   );
-    // }
+   
     if (!currentStatus) {
-      // Initial refund status
       if (refundStatus !== "Pending") {
         throw new ApiError(
           STATUS_CODES.BAD_REQUEST,
@@ -127,7 +110,6 @@ export class PaymentService implements IPaymentService {
         );
       }
     } else {
-      // Current status exists, so now currentStatus is a RefundStatus
       if (
         (currentStatus === "Pending" &&
           !["Processing", "Rejected"].includes(refundStatus)) ||
@@ -155,12 +137,7 @@ export class PaymentService implements IPaymentService {
     let plantMessage = "";
     let notificationType = "";
 
-    // if (refundStatus) {
-    // if (refundStatus === "Processing") {
-    //   payment.inProgressExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
-    // } else {
-    //   payment.inProgressExpiresAt = null;
-    // }
+
     if (refundStatus === "Rejected") {
       if (!rejectionMessage?.trim()) {
         throw new ApiError(
@@ -204,147 +181,12 @@ export class PaymentService implements IPaymentService {
       message: plantMessage,
       type: notificationType,
     });
-    // } else {
-    //   payment.inProgressExpiresAt = null;
-    // }
+  
     await payment.save();
 
     return SubscriptionPaymentMapper.mapSubscptnPaymentDTO(payment);
   }
 
-  // async refundPayment(
-  //   data: UpdateRefundStatusReq,
-  // ): Promise<SubscriptionPaymentDTO> {
-  //   const { subPayId, adminId } = data;
-
-  //   const payment =
-  //     await this._subscriptionPaymentRepository.findSubscriptionPaymentById(
-  //       subPayId,
-  //     );
-  //   if (!payment) {
-  //     throw new ApiError(
-  //       STATUS_CODES.NOT_FOUND,
-  //       MESSAGES.SUPERADMIN.ERROR.PAYMENT_NOT_FOUND,
-  //     );
-  //   }
-
-  //   if (payment.refundStatus === "Refunded") {
-  //     throw new ApiError(
-  //       STATUS_CODES.CONFLICT,
-  //       MESSAGES.SUPERADMIN.ERROR.PAYMENT_ALREADY_REF,
-  //     );
-  //   }
-
-  //   if (!payment.razorpayPaymentId) {
-  //     throw new ApiError(
-  //       STATUS_CODES.BAD_REQUEST,
-  //       MESSAGES.SUPERADMIN.ERROR.PAYMENT_ID_MISS,
-  //     );
-  //   }
-
-  //   payment.inProgressExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
-  //   await payment.save();
-
-  //   try {
-  //     const paymentDetails = await this.razorpay.payments.fetch(
-  //       payment.razorpayPaymentId,
-  //     );
-
-  //     if (paymentDetails.status !== "captured") {
-  //       throw new ApiError(
-  //         STATUS_CODES.BAD_REQUEST,
-  //         MESSAGES.SUPERADMIN.ERROR.PAYMENT_NOT_CAPTURE,
-  //       );
-  //     }
-
-  //     let refundId: string;
-
-  //     if (process.env.NODE_ENV === "production") {
-  //       const refund = await this.razorpay.payments.refund(
-  //         payment.razorpayPaymentId,
-  //         {
-  //           amount: paymentDetails.amount,
-  //           speed: "normal",
-  //         },
-  //       );
-  //       refundId = refund.id;
-  //     } else {
-  //       refundId = `test_refund_${Date.now()}`;
-  //       console.log("Simulated refund in test mode");
-  //     }
-
-  //     const plant = await this._wastePlantRepository.getWastePlantById(
-  //       payment.wasteplantId.toString(),
-  //     );
-  //     if (!plant) {
-  //       throw new ApiError(
-  //         STATUS_CODES.NOT_FOUND,
-  //         MESSAGES.WASTEPLANT.ERROR.NOT_FOUND,
-  //       );
-  //     }
-
-  //     const accountId = payment.wasteplantId.toString();
-  //     let wastePlantWallet = await this._walletRepository.findWallet(
-  //       accountId,
-  //       "WastePlant",
-  //     );
-
-  //     if (!wastePlantWallet) {
-  //       wastePlantWallet = await this._walletRepository.createWallet({
-  //         accountId,
-  //         accountType: "WastePlant",
-  //       });
-  //     }
-
-  //     wastePlantWallet.balance += payment.amount;
-  //     wastePlantWallet.transactions.push({
-  //       type: "Credit",
-  //       subType: "Refund",
-  //       amount: payment.amount,
-  //       description: `Refunded subscription payment of wasteplant ${plant?.plantName}`,
-  //       refundAt: new Date(),
-  //       refundStatus: "Refunded",
-  //     });
-
-  //     await wastePlantWallet.save();
-  //     let adminWallet = await this._walletRepository.findWallet(
-  //       adminId,
-  //       "SuperAdmin",
-  //     );
-  //     if (!adminWallet) {
-  //       throw new ApiError(
-  //         STATUS_CODES.NOT_FOUND,
-  //         MESSAGES.COMMON.ERROR.WALLET_NOT_FOUND,
-  //       );
-  //     }
-  //     payment.razorpayRefundId = refundId;
-  //     payment.refundStatus = "Refunded";
-  //     payment.refundAt = new Date();
-  //     payment.inProgressExpiresAt = null;
-
-  //     await payment.save();
-
-  //     if (plant) {
-  //       plant.status = "Inactive";
-  //       await plant.save();
-
-  //       await sendNotification({
-  //         receiverId: plant._id.toString(),
-  //         receiverType: plant.role,
-  //         senderId: adminId,
-  //         senderType: "superadmin",
-  //         message: `Refund completed for ${plant.plantName}.`,
-  //         type: "subscriptn-refund-completed",
-  //       });
-  //     }
-
-  //     return SubscriptionPaymentMapper.mapSubscptnPaymentDTO(payment);
-  //   } catch (error: unknown) {
-  //     payment.inProgressExpiresAt = null;
-  //     await payment.save();
-  //     throw error;
-  //   }
-  // }
   async refundPayment(
     data: UpdateRefundStatusReq,
   ): Promise<SubscriptionPaymentDTO> {
@@ -383,7 +225,6 @@ export class PaymentService implements IPaymentService {
         );
       }
 
-      // 1. Call Razorpay
       const paymentDetails = await this.razorpay.payments.fetch(
         payment.razorpayPaymentId,
       );
@@ -398,23 +239,9 @@ export class PaymentService implements IPaymentService {
 
       let refundId: string;
 
-      // if (process.env.NODE_ENV === "production") {
-      //   const refund = await this.razorpay.payments.refund(
-      //     payment.razorpayPaymentId,
-      //     {
-      //       amount: paymentDetails.amount,
-      //       speed: "normal",
-      //     },
-      //   );
-
-      //   refundId = refund.id;
-      // } else {
-      //   refundId = `test_refund_${Date.now()}`;
-      // }
       refundId = `test_refund_${Date.now()}`;
       console.log({ refundId });
 
-      // 2. Get plant
       const plant = await this._wastePlantRepository.getWastePlantById(
         payment.wasteplantId.toString(),
         session,
@@ -428,7 +255,6 @@ export class PaymentService implements IPaymentService {
         );
       }
 
-      // 3. Get/create wallet
       let wastePlantWallet = await this._walletRepository.findWallet(
         payment.wasteplantId.toString(),
         "WastePlant",
@@ -445,7 +271,6 @@ export class PaymentService implements IPaymentService {
         );
       }
 
-      // 4. Update wallet
       wastePlantWallet.balance += payment.amount;
 
       wastePlantWallet.transactions.push({
@@ -459,7 +284,6 @@ export class PaymentService implements IPaymentService {
 
       await wastePlantWallet.save({ session });
 
-      // 5. Verify admin wallet
       const adminWallet = await this._walletRepository.findWallet(
         adminId,
         "SuperAdmin",
@@ -473,7 +297,6 @@ export class PaymentService implements IPaymentService {
         );
       }
 
-      // 6. Update payment
       payment.razorpayRefundId = refundId;
       payment.refundStatus = "Refunded";
       payment.refundAt = new Date();
@@ -481,15 +304,12 @@ export class PaymentService implements IPaymentService {
       payment.refundRequested = false;
       await payment.save({ session });
 
-      // 7. Update plant
       plant.status = "Inactive";
 
       await plant.save({ session });
 
-      // 8. Commit ALL DB changes
       await session.commitTransaction();
 
-      // 9. Notification AFTER commit
       await sendNotification({
         receiverId: plant._id.toString(),
         receiverType: plant.role,
@@ -501,11 +321,7 @@ export class PaymentService implements IPaymentService {
 
       return SubscriptionPaymentMapper.mapSubscptnPaymentDTO(payment);
     } catch (error: unknown) {
-      // Rollback MongoDB changes
       await session.abortTransaction();
-
-      // IMPORTANT:
-      // Don't destroy the original error
       throw error;
     } finally {
       await session.endSession();

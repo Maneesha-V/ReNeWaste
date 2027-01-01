@@ -36,14 +36,13 @@ const allowedOrigins = [
   process.env.FRONTEND_URL!,
 ];
 
-// CORS for Express REST API
 app.use(
   cors({
     origin: allowedOrigins,
     credentials: true,
   }),
 );
-// CORS for Socket.IO
+
 const io = new Server(server, {
   cors: {
     origin: allowedOrigins,
@@ -54,7 +53,6 @@ const io = new Server(server, {
 
 globalThis.io = io;
 
-// Socket.IO connection
 io.on("connection", (socket) => {
   console.log("🟢 New client connected:", socket.id);
   socketHandler(socket, io);
@@ -83,7 +81,7 @@ app.use((req, res, next) => {
 
 app.use(errorHandler);
 
-// When using Express + Socket.IO
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+
